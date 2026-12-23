@@ -1,0 +1,43 @@
+.wm-contact-page{color:var(--color-charcoal)}
+.wm-contact-hero{min-height:330px;display:flex;align-items:center;position:relative;overflow:hidden;background:#171c25 url('https://images.unsplash.com/photo-1492144534655-ae79c964c9d7?auto=format&fit=crop&w=2000&q=90') center 58%/cover no-repeat;color:#fff}
+.wm-contact-hero:before{content:'';position:absolute;inset:0;background:linear-gradient(90deg,rgba(11,31,58,.95),rgba(11,31,58,.76) 50%,rgba(11,31,58,.22)),linear-gradient(0deg,rgba(0,0,0,.17),transparent 55%)}
+.wm-contact-hero-inner{position:relative;padding:55px 0}
+.wm-contact-kicker,.wm-contact-eyebrow{display:inline-block;color:var(--color-racing-red);font-size:10px;font-weight:800;letter-spacing:.17em}
+.wm-contact-kicker{color:#fff}
+.wm-contact-hero h1{font:800 clamp(42px,5.7vw,64px)/1.04 Manrope,sans-serif;letter-spacing:-.055em;margin:16px 0}
+.wm-contact-hero h1 em{font-style:normal;color:var(--color-racing-red)}
+.wm-contact-hero p{max-width:500px;margin:0;color:#e3e7eb;font-size:14px;line-height:1.8}
+.wm-contact-content{padding:64px 0;background:#fff}
+.wm-contact-layout{display:grid;grid-template-columns:minmax(0,760px);justify-content:center;gap:48px;align-items:start}
+.wm-contact-page h2{margin:9px 0 0;color:var(--color-navy);font:800 27px/1.2 Manrope,sans-serif;letter-spacing:-.035em}
+.wm-contact-company{margin:14px 0 20px;color:#4e5b6c;font-size:13px;font-weight:700}
+.wm-contact-info-list{display:grid;gap:0}
+.wm-contact-info-list>a{display:flex;align-items:center;gap:13px;padding:13px 0;border-bottom:1px solid #e7ebef}
+.wm-contact-info-list>a>span{flex:0 0 38px;width:38px;height:38px;display:grid;place-items:center;background:#f4f6f8;color:var(--color-navy)}
+.wm-contact-info-list>a>div{display:grid;gap:4px;min-width:0}
+.wm-contact-info-list small{color:#778292;font-size:10px}
+.wm-contact-info-list strong{color:#28384d;font-size:12px;line-height:1.5;overflow-wrap:anywhere}
+.wm-contact-info-list>a:hover strong{color:var(--color-racing-red)}
+.wm-contact-whatsapp{min-height:64px;display:flex;align-items:center;gap:12px;margin-top:20px;padding:12px 15px;background:#16845b;color:#fff;border-radius:4px}
+.wm-contact-whatsapp>span{flex:1;display:grid;gap:4px}
+.wm-contact-whatsapp strong{font-size:12px}
+.wm-contact-whatsapp small{font-size:10px;color:#e4f4ed}
+.wm-contact-whatsapp:hover{background:#116d4b}
+.wm-contact-form-card{padding:25px;border:1px solid #dfe4e9;background:#fff;box-shadow:0 8px 25px #0b1f3a0b}
+.wm-contact-form-card>p{margin:8px 0 20px;color:var(--color-muted);font-size:12px;line-height:1.65}
+.wm-contact-form-card form{display:grid;gap:13px}
+.wm-contact-form-card label{display:grid;gap:6px;color:#35445a;font-size:11px;font-weight:700}
+.wm-contact-form-card input,.wm-contact-form-card textarea{width:100%;border:1px solid #d5dce4;border-radius:3px;background:#fff;color:#25354b;padding:11px 12px;font-size:12px;font-weight:400}
+.wm-contact-form-card input{height:42px}
+.wm-contact-form-card textarea{resize:vertical;min-height:112px;line-height:1.6}
+.wm-contact-form-card input:focus,.wm-contact-form-card textarea:focus{border-color:var(--color-navy);outline:2px solid #0b1f3a1c}
+.wm-contact-form-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.wm-contact-form-card .wm-button{justify-self:start;cursor:pointer}
+.wm-contact-form-note{margin:0;color:#17623e;font-size:11px;line-height:1.6}
+.wm-contact-location{padding:44px 0;background:var(--color-off-white);border-top:1px solid #e8ebee}
+.wm-contact-location-inner{display:flex;align-items:center;justify-content:space-between;gap:24px}
+.wm-contact-location p{margin:9px 0 0;color:var(--color-muted);font-size:13px;line-height:1.7}
+.wm-contact-map-link{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:45px;padding:0 15px;border:1px solid var(--color-navy);border-radius:3px;color:var(--color-navy);font-size:11px;font-weight:750}
+.wm-contact-map-link:hover{background:var(--color-navy);color:#fff}
+@media(max-width:760px){.wm-contact-hero{min-height:300px;background-position:60% center}.wm-contact-hero-inner{padding:48px 0}.wm-contact-content{padding:46px 0}.wm-contact-layout{grid-template-columns:1fr;gap:35px}.wm-contact-location-inner{align-items:flex-start;flex-direction:column}.wm-contact-page h2{font-size:24px}}
+@media(max-width:480px){.wm-contact-form-card{padding:19px}.wm-contact-form-row{grid-template-columns:1fr;gap:13px}.wm-contact-form-card .wm-button{width:100%}.wm-contact-map-link{width:100%}}

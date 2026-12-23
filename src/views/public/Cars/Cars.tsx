@@ -1,6 +1,6 @@
 import { useMemo, useState, type FormEvent } from 'react'
 import { ArrowDownWideNarrow, ArrowRight, CarFront, ChevronDown, ChevronRight, CircleDot, Cog, Compass, Cpu, DoorOpen, Fuel, Gauge, Heart, Search, Settings2, SlidersHorizontal, Users, X } from 'lucide-react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { Link, useLocation, useSearchParams } from 'react-router-dom'
 import { vehicleBodyTypes, vehicleMakeLogoSlugs, vehicleMakes } from '../../../data/searchOptions'
 import { vehicles } from '../../../data/vehicles'
 import './Cars.css'
@@ -8,15 +8,23 @@ import './Cars.css'
 const FavoriteKey = 'wm-favorite-vehicles'
 const getSaved = () => { try { return JSON.parse(localStorage.getItem(FavoriteKey) || '[]') as string[] } catch { return [] } }
 const val = (params: URLSearchParams, key: string) => params.get(key) || ''
+const listParam = (params: URLSearchParams, pluralKey: string, singularKey: string) => {
+  const values = (params.get(pluralKey) || '').split(',').map((item) => item.trim()).filter(Boolean)
+  const singular = params.get(singularKey)?.trim()
+  return [...new Set(values.length ? values : singular ? [singular] : [])]
+}
 
 export default function Cars() {
+  const { search } = useLocation()
+  return <CarsPage key={search} />
+}
+
+function CarsPage() {
   const [params, setParams] = useSearchParams()
   const [keyword, setKeyword] = useState(val(params, 'q'))
-  const [make, setMake] = useState(val(params, 'make'))
-  const [makes, setMakes] = useState<string[]>(() => val(params, 'makes').split(',').filter(Boolean).length ? val(params, 'makes').split(',').filter(Boolean) : val(params, 'make') ? [val(params, 'make')] : [])
+  const [makes, setMakes] = useState<string[]>(() => listParam(params, 'makes', 'make'))
   const [model, setModel] = useState(val(params, 'model'))
-  const [body, setBody] = useState(val(params, 'body'))
-  const [bodies, setBodies] = useState<string[]>(() => val(params, 'bodies').split(',').filter(Boolean).length ? val(params, 'bodies').split(',').filter(Boolean) : val(params, 'body') ? [val(params, 'body')] : [])
+  const [bodies, setBodies] = useState<string[]>(() => listParam(params, 'bodies', 'body'))
   const [priceFrom, setPriceFrom] = useState(val(params, 'priceFrom'))
   const [priceTo, setPriceTo] = useState(val(params, 'priceTo'))
   const [yearFrom, setYearFrom] = useState(val(params, 'yearFrom'))
@@ -42,7 +50,13 @@ export default function Cars() {
       && (!mileageFrom || car.mileageKm >= Number(mileageFrom)) && (!mileageTo || car.mileageKm <= Number(mileageTo))
       && (!fuel || car.fuel.toLowerCase() === fuel.toLowerCase())
       && (!transmission || car.transmission?.toLowerCase() === transmission.toLowerCase())
-  }).sort((a, b) => sort === 'price-low' ? a.priceUsd - b.priceUsd : sort === 'price-high' ? b.priceUsd - a.priceUsd : sort === 'mileage' ? a.mileageKm - b.mileageKm : b.year - a.year), [keyword, makes, model, bodies, priceFrom, priceTo, yearFrom, yearTo, mileageFrom, mileageTo, fuel, transmission, sort])
+  }).sort((a, b) => {
+    if (sort === 'price-low') return a.priceUsd - b.priceUsd
+    if (sort === 'price-high') return b.priceUsd - a.priceUsd
+    if (sort === 'mileage') return a.mileageKm - b.mileageKm
+    // Fixtures have no added date, so latest uses the requested year-descending fallback.
+    return b.year - a.year || a.name.localeCompare(b.name)
+  }), [keyword, makes, model, bodies, priceFrom, priceTo, yearFrom, yearTo, mileageFrom, mileageTo, fuel, transmission, sort])
 
   const appliedCount = [keyword, model, priceFrom, priceTo, yearFrom, yearTo, mileageFrom, mileageTo, fuel, transmission].filter(Boolean).length + makes.length + bodies.length
   const pageCount = Math.max(1, Math.ceil(results.length / pageSize))
@@ -50,13 +64,14 @@ export default function Cars() {
   const updateUrl = (event: FormEvent) => {
     event.preventDefault()
     const next = new URLSearchParams()
-    const values: Record<string, string> = { q: keyword.trim(), makes: makes.join(','), model, bodies: bodies.join(','), priceFrom, priceTo, yearFrom, yearTo, mileageFrom, mileageTo, fuel, transmission }
+    const values: Record<string, string> = { q: keyword.trim(), makes: makes.join(','), model: model.trim(), bodies: bodies.join(','), priceFrom, priceTo, yearFrom, yearTo, mileageFrom, mileageTo, fuel, transmission }
     Object.entries(values).forEach(([key, value]) => { if (value) next.set(key, value) })
     setParams(next)
+    setPage(1)
     setFiltersOpen(false)
   }
   const clear = () => {
-    setKeyword(''); setMake(''); setMakes([]); setModel(''); setBody(''); setBodies([]); setPriceFrom(''); setPriceTo(''); setYearFrom(''); setYearTo(''); setMileageFrom(''); setMileageTo(''); setFuel(''); setTransmission('')
+    setKeyword(''); setMakes([]); setModel(''); setBodies([]); setPriceFrom(''); setPriceTo(''); setYearFrom(''); setYearTo(''); setMileageFrom(''); setMileageTo(''); setFuel(''); setTransmission(''); setSort('latest'); setPage(1)
     setParams(new URLSearchParams())
   }
   const toggleFavorite = (id: string) => {
@@ -70,20 +85,38 @@ export default function Cars() {
   const toggleMulti = (key: 'make' | 'body', value: string) => {
     const current = key === 'make' ? makes : bodies
     const nextValues = current.includes(value) ? current.filter((item) => item !== value) : [...current, value]
-    if (key === 'make') { setMakes(nextValues); setMake(nextValues[0] || ''); setModel('') } else { setBodies(nextValues); setBody(nextValues[0] || '') }
-    const next = new URLSearchParams(params)
-    const paramKey = key === 'make' ? 'makes' : 'bodies'
-    nextValues.length ? next.set(paramKey, nextValues.join(',')) : next.delete(paramKey)
-    next.delete(key)
-    if (key === 'make') next.delete('model')
-    setParams(next)
+    if (key === 'make') { setMakes(nextValues); setModel('') } else setBodies(nextValues)
+    setPage(1)
   }
   const setPriceBand = (min: number, max?: number) => {
     const active = priceFrom === String(min) && priceTo === (max ? String(max) : '')
     setPriceFrom(active ? '' : String(min)); setPriceTo(active || !max ? '' : String(max))
+    setPage(1)
+  }
+
+  const removeMake = (value: string) => {
     const next = new URLSearchParams(params)
-    if (active) { next.delete('priceFrom'); next.delete('priceTo') } else { next.set('priceFrom', String(min)); max ? next.set('priceTo', String(max)) : next.delete('priceTo') }
+    const remaining = makes.filter((item) => item !== value)
+    next.delete('make')
+    if (remaining.length) next.set('makes', remaining.join(','))
+    else next.delete('makes')
     setParams(next)
+    setPage(1)
+  }
+  const removeBody = (value: string) => {
+    const next = new URLSearchParams(params)
+    const remaining = bodies.filter((item) => item !== value)
+    next.delete('body')
+    if (remaining.length) next.set('bodies', remaining.join(','))
+    else next.delete('bodies')
+    setParams(next)
+    setPage(1)
+  }
+  const removeQueryParams = (...keys: string[]) => {
+    const next = new URLSearchParams(params)
+    keys.forEach((key) => next.delete(key))
+    setParams(next)
+    setPage(1)
   }
 
   return <main className="wm-cars-page">
@@ -109,7 +142,7 @@ export default function Cars() {
         <section className="wm-sidebar-group"><h3>Browse by body type</h3>{vehicleBodyTypes.map((item) => { const count = vehicles.filter((car) => car.bodyType.toLowerCase() === item.toLowerCase()).length; return <button className={`wm-sidebar-simple ${bodies.includes(item) ? 'active' : ''}`} key={item} onClick={() => toggleMulti('body', item)}><span>{item}</span><small>{count} {count === 1 ? 'vehicle' : 'vehicles'}</small></button> })}</section>
       </aside><section className="wm-browse-results" aria-label="Vehicle results">
       <div className="wm-results-toolbar wm-results-footer"><div className="wm-results-count"><span className="wm-count-mark"/><div><strong>{results.length}</strong><span>{results.length === 1 ? 'matching vehicle' : 'matching vehicles'}</span></div></div><div className="wm-results-controls"><label><ArrowDownWideNarrow size={16}/><span>Sort by</span><select value={sort} onChange={(event) => { setSort(event.target.value); setPage(1) }}><option value="latest">Recently added</option><option value="price-low">Price: low to high</option><option value="price-high">Price: high to low</option><option value="mileage">Mileage</option></select></label><label className="wm-page-size-label"><span>Items per page</span><select value={pageSize} onChange={(event) => { setPageSize(Number(event.target.value)); setPage(1) }}><option value="12">12</option><option value="24">24</option><option value="50">50</option></select></label></div></div>
-      {appliedCount > 0 && <div className="wm-applied-filters"><strong>Applied filters</strong>{make && <button onClick={() => { setMake(''); setModel('') }}>{make}{model && ` · ${model}`}<X size={13}/></button>}{body && <button onClick={() => setBody('')}>{body}<X size={13}/></button>}{fuel && <button onClick={() => setFuel('')}>{fuel}<X size={13}/></button>}{keyword && <button onClick={() => setKeyword('')}>“{keyword}”<X size={13}/></button>}{(priceFrom || priceTo) && <button onClick={() => { setPriceFrom(''); setPriceTo('') }}>USD {priceFrom || 'Any'} – {priceTo || 'Any'}<X size={13}/></button>}{(yearFrom || yearTo) && <button onClick={() => { setYearFrom(''); setYearTo('') }}>Year {yearFrom || 'Any'} – {yearTo || 'Any'}<X size={13}/></button>}{(mileageFrom || mileageTo) && <button onClick={() => { setMileageFrom(''); setMileageTo('') }}>Km {mileageFrom || 'Any'} – {mileageTo || 'Any'}<X size={13}/></button>}<button className="wm-clear-chip" onClick={clear}>Clear all</button></div>}
+      {appliedCount > 0 && <div className="wm-applied-filters"><strong>Applied filters</strong>{makes.map((value) => <button key={`make-${value}`} onClick={() => removeMake(value)}>{value}<X size={13}/></button>)}{model && <button onClick={() => removeQueryParams('model')}>Model: {model}<X size={13}/></button>}{bodies.map((value) => <button key={`body-${value}`} onClick={() => removeBody(value)}>{value}<X size={13}/></button>)}{fuel && <button onClick={() => removeQueryParams('fuel')}>{fuel}<X size={13}/></button>}{transmission && <button onClick={() => removeQueryParams('transmission')}>{transmission}<X size={13}/></button>}{keyword && <button onClick={() => removeQueryParams('q')}>“{keyword}”<X size={13}/></button>}{(priceFrom || priceTo) && <button onClick={() => removeQueryParams('priceFrom', 'priceTo')}>USD {priceFrom || 'Any'} – {priceTo || 'Any'}<X size={13}/></button>}{(yearFrom || yearTo) && <button onClick={() => removeQueryParams('yearFrom', 'yearTo')}>Year {yearFrom || 'Any'} – {yearTo || 'Any'}<X size={13}/></button>}{(mileageFrom || mileageTo) && <button onClick={() => removeQueryParams('mileageFrom', 'mileageTo')}>Km {mileageFrom || 'Any'} – {mileageTo || 'Any'}<X size={13}/></button>}<button className="wm-clear-chip" onClick={clear}>Clear all</button></div>}
       {results.length ? <div className="wm-cars-grid is-list">{pageResults.map((car) => <VehicleListing key={car.id} car={car} favorite={favorites.includes(car.id)} onFavorite={() => toggleFavorite(car.id)} />)}</div> : <div className="wm-empty-results"><div className="wm-empty-icon"><Search size={23}/></div><h2>No vehicles match these filters</h2><p>Try adjusting your search or clear your filters to browse the available sample vehicles.</p><button className="wm-button" onClick={clear}>Reset filters <ArrowRight size={16}/></button></div>}
       {pageCount > 1 && <nav className="wm-pagination" aria-label="Vehicle result pages"><button disabled={page === 1} onClick={() => setPage(page - 1)}>Previous</button>{Array.from({ length: pageCount }, (_, index) => index + 1).map((number) => <button className={page === number ? 'active' : ''} key={number} aria-current={page === number ? 'page' : undefined} onClick={() => setPage(number)}>{number}</button>)}<button disabled={page === pageCount} onClick={() => setPage(page + 1)}>Next</button></nav>}
       <p className="wm-inventory-note">Development sample inventory. These examples are not confirmed live stock or current offers.</p>

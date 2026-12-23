@@ -34,10 +34,25 @@ export default function CarDetails() {
   }, [lightbox, images.length])
 
   if (!vehicle) return <main className="wm-detail-page wm-container"><div className="wm-detail-missing"><h1>Vehicle not found</h1><p>This vehicle may no longer be available in the current sample selection.</p><Link to="/used-cars"><ArrowLeft size={16}/> Back to Browse Vehicles</Link></div></main>
+  const copyVehicleLink = async () => {
+    try {
+      if (!navigator.clipboard?.writeText) throw new Error('Clipboard is unavailable')
+      await navigator.clipboard.writeText(window.location.href)
+      setShareMessage('Link copied')
+    } catch {
+      setShareMessage('Could not copy link. Copy the page address from your browser.')
+    }
+    window.setTimeout(() => setShareMessage(''), 3500)
+  }
   const shareVehicle = async () => {
     const shareData = { title: vehicle.name, text: `View ${vehicle.name} from World Motor Company`, url: window.location.href }
-    if (navigator.share) { try { await navigator.share(shareData) } catch { /* user cancelled share */ } }
-    else if (navigator.clipboard) { await navigator.clipboard.writeText(window.location.href); setShareMessage('Link copied'); window.setTimeout(() => setShareMessage(''), 2200) }
+    if (!navigator.share) return
+    try {
+      await navigator.share(shareData)
+    } catch (error) {
+      if (typeof error === 'object' && error !== null && 'name' in error && error.name === 'AbortError') return
+      await copyVehicleLink()
+    }
   }
   const inquiryBody = encodeURIComponent(`Hello World Motor Company,\n\nI am interested in ${vehicle.name}${vehicle.stockId ? ` (Stock ID: ${vehicle.stockId})` : ''}.\n\nDestination country: ${country || 'Not selected'}\nDestination port: ${port || 'Not selected'}\nShipment method: ${shipment}\nFreight: ${freight}\nInspection: ${inspection}\nInsurance: ${insurance}\n\nPlease contact me with details.`)
   const mailHref = `mailto:worldmotorcom@gmail.com?subject=${encodeURIComponent(`Vehicle enquiry: ${vehicle.name}`)}&body=${inquiryBody}`
@@ -54,7 +69,7 @@ export default function CarDetails() {
   return <main className="wm-detail-page wm-container">
     <nav className="wm-detail-crumb" aria-label="Breadcrumb"><Link to="/">Home</Link><span>/</span><Link to="/used-cars">Used cars</Link><span>/</span><span>{vehicle.make}</span><span>/</span><span>{vehicle.model}</span>{vehicle.stockId && <><span>/</span><span>{vehicle.stockId}</span></>}</nav>
     <Link className="wm-detail-back" to="/used-cars"><ArrowLeft size={15}/> Back to browse vehicles</Link>
-    <header className="wm-detail-page-heading"><div><span className="wm-kicker">{vehicle.year} · {vehicle.make} · {vehicle.bodyType}</span><h1>{vehicle.name}</h1><p>{vehicle.modelCode && `${vehicle.modelCode} · `}{vehicle.inventoryLocation || 'Japan'}{vehicle.stockId && ` · Stock ${vehicle.stockId}`}</p></div><button className="wm-detail-share" onClick={shareVehicle}><Share2 size={16}/> Share</button>{shareMessage && <span className="wm-share-message"><Copy size={13}/> {shareMessage}</span>}</header>
+    <header className="wm-detail-page-heading"><div><span className="wm-kicker">{vehicle.year} · {vehicle.make} · {vehicle.bodyType}</span><h1>{vehicle.name}</h1><p>{vehicle.modelCode && `${vehicle.modelCode} · `}{vehicle.inventoryLocation || 'Japan'}{vehicle.stockId && ` · Stock ${vehicle.stockId}`}</p></div><div className="wm-detail-share-actions"><button className="wm-detail-share" onClick={shareVehicle}><Share2 size={16}/> Share</button><button className="wm-detail-share" onClick={copyVehicleLink}><Copy size={15}/> Copy link</button></div>{shareMessage && <span className="wm-share-message" role="status" aria-live="polite">{shareMessage}</span>}</header>
     <div className="wm-detail-layout"><section className="wm-detail-gallery" aria-label="Vehicle photos"><div className="wm-detail-photo"><img src={images[selectedImage]} alt={`${vehicle.name}, photo ${selectedImage + 1}`} onClick={() => setLightbox(true)}/><button className="wm-gallery-expand" onClick={() => setLightbox(true)} aria-label="View image full screen"><Expand size={17}/></button>{images.length > 1 && <><button className="wm-gallery-arrow previous" onClick={() => moveImage(-1)} aria-label="Previous photo"><ChevronLeft/></button><button className="wm-gallery-arrow next" onClick={() => moveImage(1)} aria-label="Next photo"><ChevronRight/></button></>}<span className="wm-gallery-count">{selectedImage + 1} / {images.length}</span></div><div className="wm-additional-head"><strong>Additional photos</strong><button onClick={() => setLightbox(true)}>View all photos <Expand size={14}/></button></div><div className="wm-detail-thumbnails">{images.map((image, index) => <button className={selectedImage === index ? 'active' : ''} key={`${image}-${index}`} onClick={() => setSelectedImage(index)} aria-label={`Show photo ${index + 1}`} aria-pressed={selectedImage === index}><img src={image} alt=""/></button>)}</div><p className="wm-detail-image-note">Development sample images for layout preview.</p></section>
       <aside className="wm-detail-summary"><div className="wm-detail-stockline">{vehicle.stockId && <span>Stock ID <strong>{vehicle.stockId}</strong></span>}<span className="wm-detail-status"><i/> Sample vehicle</span></div><p className="wm-detail-price-label">Vehicle price</p><strong className="wm-detail-price"><small>{vehicle.currency || 'USD'}</small> {vehicle.priceUsd.toLocaleString()}</strong><a className="wm-detail-quote" href={mailHref}>Contact us about this vehicle <ArrowRight size={16}/></a><a className="wm-detail-whatsapp" href={`https://wa.me/819060166223?text=${inquiryBody}`} target="_blank" rel="noreferrer">WhatsApp <ArrowRight size={16}/></a><h2 className="wm-shipping-title">Request a quote</h2><div className="wm-shipping-fields"><label>Destination country<select value={country} onChange={(event) => setCountry(event.target.value)}><option value="">Select country</option>{countries.map((item) => <option key={item}>{item}</option>)}</select></label><label>Destination port<select value={port} onChange={(event) => setPort(event.target.value)}><option value="">Select port</option>{ports.map((item) => <option key={item}>{item}</option>)}</select></label><label>Shipment method<select value={shipment} onChange={(event) => setShipment(event.target.value)}><option>Container</option><option>RoRo</option></select></label><div className="wm-shipping-choice"><label>Freight<select value={freight} onChange={(event) => setFreight(event.target.value)}><option>Prepaid</option><option>Collect</option></select></label><label>Inspection<select value={inspection} onChange={(event) => setInspection(event.target.value)}><option>Yes</option><option>No</option></select></label><label>Insurance<select value={insurance} onChange={(event) => setInsurance(event.target.value)}><option>Yes</option><option>No</option></select></label></div></div><a className="wm-detail-quote" href={mailHref}>Send quote request <ArrowRight size={16}/></a></aside>
     </div>

@@ -1,0 +1,8 @@
+.wm-not-found{min-height:calc(100vh - 186px);display:grid;place-items:center;padding:64px 0;background:var(--color-off-white);text-align:center}
+.wm-not-found-inner{display:flex;align-items:center;flex-direction:column}
+.wm-not-found-code{color:var(--color-racing-red);font:800 clamp(76px,14vw,132px)/.95 Manrope,sans-serif;letter-spacing:-.08em}
+.wm-not-found-kicker{margin-top:18px;color:var(--color-navy);font-size:10px;font-weight:800;letter-spacing:.18em}
+.wm-not-found h1{margin:9px 0;color:var(--color-navy);font:800 clamp(29px,5vw,42px)/1.2 Manrope,sans-serif;letter-spacing:-.04em}
+.wm-not-found p{max-width:480px;margin:0;color:var(--color-muted);font-size:14px;line-height:1.8}
+.wm-not-found .wm-button{margin-top:24px}
+@media(max-width:600px){.wm-not-found{min-height:calc(100vh - 167px);padding:48px 0}.wm-not-found p{font-size:13px}}
