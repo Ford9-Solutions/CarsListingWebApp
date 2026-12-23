@@ -1,0 +1,29 @@
+export type Vehicle = {
+  id: string
+  name: string
+  make: string
+  model: string
+  year: number
+  priceUsd: number
+  mileageKm: number
+  fuel: string
+  transmission?: string
+  stockId?: string
+  modelCode?: string
+  drive?: string
+  steering?: string
+  engineCc?: number
+  doors?: number
+  seating?: number
+  engineCode?: string
+  registration?: string
+  manufacture?: number
+  bodyColor?: string
+  inventoryLocation?: string
+  currency?: string
+  totalPrice?: number | null
+  bodyType: string
+  imageUrl: string
+  gallery?: string[]
+  label?: string
+}
