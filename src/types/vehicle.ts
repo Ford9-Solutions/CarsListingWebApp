@@ -22,6 +22,12 @@ export type Vehicle = {
   inventoryLocation?: string
   currency?: string
   totalPrice?: number | null
+  dimensions?: string
+  volumeM3?: number
+  vehicleWeightKg?: number
+  grossVehicleWeightKg?: number
+  maxLoadingCapacityKg?: number
+  options?: Partial<Record<'Comfort & Convenience' | 'Dress Up' | 'Exterior' | 'Safety' | 'Other', string[]>>
   bodyType: string
   imageUrl: string
   gallery?: string[]

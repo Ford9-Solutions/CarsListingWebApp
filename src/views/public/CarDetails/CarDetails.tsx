@@ -1,21 +1,69 @@
-import { ArrowLeft, ArrowRight, Fuel, Gauge, Heart } from 'lucide-react'
+import { useEffect, useState, type KeyboardEvent } from 'react'
+import { ArrowLeft, ArrowRight, Check, ChevronLeft, ChevronRight, CircleDot, Cog, Compass, Copy, Cpu, DoorOpen, Expand, Fuel, Gauge, Settings2, Share2, Truck, Users, X } from 'lucide-react'
 import { Link, useParams } from 'react-router-dom'
-import { useState } from 'react'
 import { vehicles } from '../../../data/vehicles'
 import './CarDetails.css'
 
-const FavoriteKey = 'wm-favorite-vehicles'
-function readFavorites() { try { return JSON.parse(localStorage.getItem(FavoriteKey) || '[]') as string[] } catch { return [] } }
+const countries = ['Pakistan', 'United Arab Emirates', 'Kenya', 'Tanzania', 'Uganda', 'South Africa', 'New Zealand', 'Other']
+const ports = ['Karachi', 'Port Qasim', 'Jebel Ali', 'Mombasa', 'Dar es Salaam', 'Auckland', 'Other']
 
 export default function CarDetails() {
   const { id } = useParams()
   const vehicle = vehicles.find((item) => item.id === id)
-  const [favorites, setFavorites] = useState(readFavorites)
+  const [selectedImage, setSelectedImage] = useState(0)
+  const [lightbox, setLightbox] = useState(false)
+  const [country, setCountry] = useState('')
+  const [port, setPort] = useState('')
+  const [shipment, setShipment] = useState('Container')
+  const [freight, setFreight] = useState('Prepaid')
+  const [inspection, setInspection] = useState('Yes')
+  const [insurance, setInsurance] = useState('Yes')
+  const [shareMessage, setShareMessage] = useState('')
+  const images = vehicle ? [...new Set([vehicle.imageUrl, ...(vehicle.gallery ?? [])])] : []
+
+  useEffect(() => { window.scrollTo({ top: 0, left: 0, behavior: 'instant' }) }, [id])
+  useEffect(() => {
+    if (!lightbox) return
+    const onKeyDown = (event: KeyboardEvent | globalThis.KeyboardEvent) => {
+      if (event.key === 'Escape') setLightbox(false)
+      if (event.key === 'ArrowRight') setSelectedImage((index) => (index + 1) % images.length)
+      if (event.key === 'ArrowLeft') setSelectedImage((index) => (index - 1 + images.length) % images.length)
+    }
+    window.addEventListener('keydown', onKeyDown as EventListener)
+    return () => window.removeEventListener('keydown', onKeyDown as EventListener)
+  }, [lightbox, images.length])
+
   if (!vehicle) return <main className="wm-detail-page wm-container"><div className="wm-detail-missing"><h1>Vehicle not found</h1><p>This vehicle may no longer be available in the current sample selection.</p><Link to="/used-cars"><ArrowLeft size={16}/> Back to Browse Vehicles</Link></div></main>
-  const favorite = favorites.includes(vehicle.id)
-  const toggleFavorite = () => {
-    const next = favorite ? favorites.filter((item) => item !== vehicle.id) : [...favorites, vehicle.id]
-    setFavorites(next); localStorage.setItem(FavoriteKey, JSON.stringify(next))
+  const shareVehicle = async () => {
+    const shareData = { title: vehicle.name, text: `View ${vehicle.name} from World Motor Company`, url: window.location.href }
+    if (navigator.share) { try { await navigator.share(shareData) } catch { /* user cancelled share */ } }
+    else if (navigator.clipboard) { await navigator.clipboard.writeText(window.location.href); setShareMessage('Link copied'); window.setTimeout(() => setShareMessage(''), 2200) }
   }
-  return <main className="wm-detail-page wm-container"><nav className="wm-detail-crumb"><Link to="/">Home</Link><span>/</span><Link to="/used-cars">Browse Vehicles</Link><span>/</span><span>{vehicle.name}</span></nav><Link className="wm-detail-back" to="/used-cars"><ArrowLeft size={15}/> Back to vehicles</Link><div className="wm-detail-layout"><div className="wm-detail-photo"><img src={vehicle.imageUrl} alt={vehicle.name}/>{vehicle.label && <span>{vehicle.label}</span>}</div><section className="wm-detail-summary"><div className="wm-detail-head"><div><span className="wm-kicker">{vehicle.make} · {vehicle.year}</span><h1>{vehicle.name}</h1></div><button className={`wm-favorite ${favorite ? 'is-favorite' : ''}`} onClick={toggleFavorite} aria-pressed={favorite} aria-label={favorite ? 'Remove from favourites' : 'Add to favourites'}><Heart size={19} fill={favorite ? 'currentColor' : 'none'}/></button></div><p className="wm-detail-price-label">Vehicle price</p><strong className="wm-detail-price">USD {vehicle.priceUsd.toLocaleString()}</strong><div className="wm-detail-spec-grid"><div><Gauge size={17}/><span>Mileage</span><strong>{vehicle.mileageKm.toLocaleString()} km</strong></div><div><Fuel size={17}/><span>Fuel type</span><strong>{vehicle.fuel}</strong></div><div><span className="wm-detail-spec-mark">▦</span><span>Body type</span><strong>{vehicle.bodyType}</strong></div>{vehicle.transmission && <div><span className="wm-detail-spec-mark">↔</span><span>Transmission</span><strong>{vehicle.transmission}</strong></div>}{vehicle.stockId && <div><span className="wm-detail-spec-mark">#</span><span>Stock ID</span><strong>{vehicle.stockId}</strong></div>}</div><a className="wm-detail-enquire" href={`mailto:worldmotorcom@gmail.com?subject=${encodeURIComponent(`Vehicle inquiry: ${vehicle.name}`)}`}>Enquire about this vehicle <ArrowRight size={16}/></a><p className="wm-detail-sample">Development sample listing. Contact World Motor to confirm current inventory and specifications.</p></section></div></main>
+  const inquiryBody = encodeURIComponent(`Hello World Motor Company,\n\nI am interested in ${vehicle.name}${vehicle.stockId ? ` (Stock ID: ${vehicle.stockId})` : ''}.\n\nDestination country: ${country || 'Not selected'}\nDestination port: ${port || 'Not selected'}\nShipment method: ${shipment}\nFreight: ${freight}\nInspection: ${inspection}\nInsurance: ${insurance}\n\nPlease contact me with details.`)
+  const mailHref = `mailto:worldmotorcom@gmail.com?subject=${encodeURIComponent(`Vehicle enquiry: ${vehicle.name}`)}&body=${inquiryBody}`
+  const specs = [
+    { label: 'Mileage', value: `${vehicle.mileageKm.toLocaleString()} km`, Icon: Gauge }, { label: 'Model code', value: vehicle.modelCode, Icon: CircleDot },
+    { label: 'Transmission', value: vehicle.transmission, Icon: Settings2 }, { label: 'Fuel type', value: vehicle.fuel, Icon: Fuel },
+    { label: 'Drive', value: vehicle.drive, Icon: Truck }, { label: 'Steering', value: vehicle.steering, Icon: Compass },
+    { label: 'Engine', value: vehicle.engineCc ? `${vehicle.engineCc.toLocaleString()} cc` : undefined, Icon: Cog }, { label: 'Doors', value: vehicle.doors?.toString(), Icon: DoorOpen },
+    { label: 'Seating', value: vehicle.seating?.toString(), Icon: Users }, { label: 'Engine code', value: vehicle.engineCode, Icon: Cpu },
+  ]
+  const related = vehicles.filter((item) => item.id !== vehicle.id && (item.bodyType === vehicle.bodyType || item.make === vehicle.make)).slice(0, 3)
+  const moveImage = (direction: number) => setSelectedImage((index) => (index + direction + images.length) % images.length)
+
+  return <main className="wm-detail-page wm-container">
+    <nav className="wm-detail-crumb" aria-label="Breadcrumb"><Link to="/">Home</Link><span>/</span><Link to="/used-cars">Used cars</Link><span>/</span><span>{vehicle.make}</span><span>/</span><span>{vehicle.model}</span>{vehicle.stockId && <><span>/</span><span>{vehicle.stockId}</span></>}</nav>
+    <Link className="wm-detail-back" to="/used-cars"><ArrowLeft size={15}/> Back to browse vehicles</Link>
+    <header className="wm-detail-page-heading"><div><span className="wm-kicker">{vehicle.year} · {vehicle.make} · {vehicle.bodyType}</span><h1>{vehicle.name}</h1><p>{vehicle.modelCode && `${vehicle.modelCode} · `}{vehicle.inventoryLocation || 'Japan'}{vehicle.stockId && ` · Stock ${vehicle.stockId}`}</p></div><button className="wm-detail-share" onClick={shareVehicle}><Share2 size={16}/> Share</button>{shareMessage && <span className="wm-share-message"><Copy size={13}/> {shareMessage}</span>}</header>
+    <div className="wm-detail-layout"><section className="wm-detail-gallery" aria-label="Vehicle photos"><div className="wm-detail-photo"><img src={images[selectedImage]} alt={`${vehicle.name}, photo ${selectedImage + 1}`} onClick={() => setLightbox(true)}/><button className="wm-gallery-expand" onClick={() => setLightbox(true)} aria-label="View image full screen"><Expand size={17}/></button>{images.length > 1 && <><button className="wm-gallery-arrow previous" onClick={() => moveImage(-1)} aria-label="Previous photo"><ChevronLeft/></button><button className="wm-gallery-arrow next" onClick={() => moveImage(1)} aria-label="Next photo"><ChevronRight/></button></>}<span className="wm-gallery-count">{selectedImage + 1} / {images.length}</span></div><div className="wm-additional-head"><strong>Additional photos</strong><button onClick={() => setLightbox(true)}>View all photos <Expand size={14}/></button></div><div className="wm-detail-thumbnails">{images.map((image, index) => <button className={selectedImage === index ? 'active' : ''} key={`${image}-${index}`} onClick={() => setSelectedImage(index)} aria-label={`Show photo ${index + 1}`} aria-pressed={selectedImage === index}><img src={image} alt=""/></button>)}</div><p className="wm-detail-image-note">Development sample images for layout preview.</p></section>
+      <aside className="wm-detail-summary"><div className="wm-detail-stockline">{vehicle.stockId && <span>Stock ID <strong>{vehicle.stockId}</strong></span>}<span className="wm-detail-status"><i/> Sample vehicle</span></div><p className="wm-detail-price-label">Vehicle price</p><strong className="wm-detail-price"><small>{vehicle.currency || 'USD'}</small> {vehicle.priceUsd.toLocaleString()}</strong><a className="wm-detail-quote" href={mailHref}>Contact us about this vehicle <ArrowRight size={16}/></a><a className="wm-detail-whatsapp" href={`https://wa.me/819060166223?text=${inquiryBody}`} target="_blank" rel="noreferrer">WhatsApp <ArrowRight size={16}/></a><h2 className="wm-shipping-title">Request a quote</h2><div className="wm-shipping-fields"><label>Destination country<select value={country} onChange={(event) => setCountry(event.target.value)}><option value="">Select country</option>{countries.map((item) => <option key={item}>{item}</option>)}</select></label><label>Destination port<select value={port} onChange={(event) => setPort(event.target.value)}><option value="">Select port</option>{ports.map((item) => <option key={item}>{item}</option>)}</select></label><label>Shipment method<select value={shipment} onChange={(event) => setShipment(event.target.value)}><option>Container</option><option>RoRo</option></select></label><div className="wm-shipping-choice"><label>Freight<select value={freight} onChange={(event) => setFreight(event.target.value)}><option>Prepaid</option><option>Collect</option></select></label><label>Inspection<select value={inspection} onChange={(event) => setInspection(event.target.value)}><option>Yes</option><option>No</option></select></label><label>Insurance<select value={insurance} onChange={(event) => setInsurance(event.target.value)}><option>Yes</option><option>No</option></select></label></div></div><a className="wm-detail-quote" href={mailHref}>Send quote request <ArrowRight size={16}/></a></aside>
+    </div>
+    <section className="wm-detail-section"><div className="wm-detail-section-heading"><span className="wm-kicker">VEHICLE INFORMATION</span><h2>Vehicle details</h2></div><dl className="wm-detail-meta">{[['Make', vehicle.make], ['Model', vehicle.model], ['Year', String(vehicle.year)], ['Body color', vehicle.bodyColor], ['Body type', vehicle.bodyType], ['Doors', vehicle.doors?.toString()], ['Seats', vehicle.seating?.toString()], ['Stock ID', vehicle.stockId], ['Inventory location', vehicle.inventoryLocation]].filter(([, value]) => value).map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl></section>
+    {(vehicle.dimensions || vehicle.volumeM3 || vehicle.vehicleWeightKg || vehicle.grossVehicleWeightKg || vehicle.maxLoadingCapacityKg) && <section className="wm-detail-section"><div className="wm-detail-section-heading"><span className="wm-kicker">TECHNICAL DATA</span><h2>Vehicle specifications</h2></div><dl className="wm-detail-meta">{[['Dimensions', vehicle.dimensions], ['M3', vehicle.volumeM3?.toString()], ['Vehicle weight', vehicle.vehicleWeightKg ? `${vehicle.vehicleWeightKg.toLocaleString()} kg` : undefined], ['Gross vehicle weight', vehicle.grossVehicleWeightKg ? `${vehicle.grossVehicleWeightKg.toLocaleString()} kg` : undefined], ['Maximum loading capacity', vehicle.maxLoadingCapacityKg ? `${vehicle.maxLoadingCapacityKg.toLocaleString()} kg` : undefined]].filter(([, value]) => value).map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl></section>}
+    <section className="wm-detail-section"><div className="wm-detail-section-heading"><span className="wm-kicker">VEHICLE INFORMATION</span><h2>Summary</h2></div><div className="wm-detail-spec-grid">{specs.filter(({ value }) => value).map(({ label, value, Icon }) => <div key={label}><Icon size={18}/><span>{label}</span><strong>{value}</strong></div>)}</div></section>
+    {vehicle.options && Object.entries(vehicle.options).some(([, options]) => options?.length) && <section className="wm-detail-section"><div className="wm-detail-section-heading"><span className="wm-kicker">EQUIPMENT</span><h2>Car options</h2></div><div className="wm-detail-options">{Object.entries(vehicle.options).filter(([, options]) => options?.length).map(([group, options]) => <div key={group}><h3>{group}</h3><ul>{options?.map((option) => <li key={option}><Check size={15}/>{option}</li>)}</ul></div>)}</div></section>}
+    
+    {related.length > 0 && <section className="wm-detail-related"><div className="wm-detail-section-heading"><span className="wm-kicker">MORE TO EXPLORE</span><h2>Related vehicles</h2></div><div className="wm-detail-related-grid">{related.map((item) => <Link to={`/used-cars/${item.id}`} key={item.id}><img src={item.imageUrl} alt={item.name}/><span>{item.year} · {item.make}</span><strong>{item.name}</strong><small>{item.currency || 'USD'} {item.priceUsd.toLocaleString()} <ArrowRight size={14}/></small></Link>)}</div></section>}
+    {lightbox && <div className="wm-detail-lightbox" role="dialog" aria-modal="true" aria-label="Vehicle image viewer" onClick={(event) => { if (event.target === event.currentTarget) setLightbox(false) }}><button className="wm-lightbox-close" onClick={() => setLightbox(false)} aria-label="Close image viewer"><X/></button><button className="wm-lightbox-arrow previous" onClick={() => moveImage(-1)} aria-label="Previous photo"><ChevronLeft/></button><img src={images[selectedImage]} alt={`${vehicle.name}, photo ${selectedImage + 1}`}/><button className="wm-lightbox-arrow next" onClick={() => moveImage(1)} aria-label="Next photo"><ChevronRight/></button><span>{selectedImage + 1} / {images.length}</span></div>}
+  </main>
 }
