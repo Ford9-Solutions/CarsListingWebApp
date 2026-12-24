@@ -67,7 +67,7 @@ function CarsPage({ vehicles, loading, loadError }: { vehicles: Vehicle[]; loadi
     if (sort === 'mileage') return a.mileageKm - b.mileageKm
     // Vehicle records do not currently include a creation date, so use year as the recent fallback.
     return b.year - a.year || a.name.localeCompare(b.name)
-  }), [keyword, makes, model, bodies, priceFrom, priceTo, yearFrom, yearTo, mileageFrom, mileageTo, fuel, transmission, sort])
+  }), [vehicles, keyword, makes, model, bodies, priceFrom, priceTo, yearFrom, yearTo, mileageFrom, mileageTo, fuel, transmission, sort])
 
   const appliedCount = [keyword, model, priceFrom, priceTo, yearFrom, yearTo, mileageFrom, mileageTo, fuel, transmission].filter(Boolean).length + makes.length + bodies.length
   const pageCount = Math.max(1, Math.ceil(results.length / pageSize))
