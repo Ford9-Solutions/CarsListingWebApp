@@ -15,6 +15,7 @@ import AddCar from '../views/admin/AddCar/AddCar'
 import EditCar from '../views/admin/EditCar/EditCar'
 import Dashboard from '../views/admin/Dashboard/Dashboard'
 import Inquiries from '../views/admin/Inquiries/Inquiries'
+import Settings from '../views/admin/Settings/Settings'
 import VehicleDetails from '../views/admin/VehicleDetails/VehicleDetails'
 import { VehicleAdminProvider } from '../context/VehicleAdminContext'
 import { auth } from '../firebase/config'
@@ -42,10 +43,6 @@ function ProtectedAdminRoute() {
   if (!user) return <Navigate to="/admin/login" replace />
   if (!isAdminUser(user)) return <Navigate to="/admin/login" replace state={{ accessDenied: true }} />
   return <Outlet />
-}
-
-function AdminPlaceholder({ title }: { title: string }) {
-  return <section className="wm-admin-placeholder"><h2>{title}</h2><p>This page is ready for the next implementation step.</p></section>
 }
 
 function AdminLogin() {
@@ -78,5 +75,5 @@ function AdminLogin() {
 }
 
 export default function Router() {
-  return <BrowserRouter><Routes><Route element={<MainLayout />}><Route path="/" element={<Home />} /><Route path="/about-us" element={<About />} /><Route path="/contact-us" element={<Contact />} /><Route path="/favorites" element={<Favorites />} /><Route path="/used-cars" element={<Cars />} /><Route path="/used-cars/:id" element={<CarDetails />} /><Route path="*" element={<NotFound />} /></Route><Route path="/admin/login" element={<AdminLogin/>}/><Route element={<ProtectedAdminRoute/>}><Route path="/admin" element={<VehicleAdminProvider><AdminLayout/></VehicleAdminProvider>}><Route index element={<Dashboard/>}/><Route path="dashboard" element={<Dashboard/>}/><Route path="cars" element={<ManageCars/>}/><Route path="cars/add" element={<AddCar/>}/><Route path="cars/edit/:id" element={<EditCar/>}/><Route path="cars/view/:id" element={<VehicleDetails/>}/><Route path="inquiries" element={<Inquiries/>}/><Route path="settings" element={<AdminPlaceholder title="Settings"/>}/></Route></Route></Routes></BrowserRouter>
+  return <BrowserRouter><Routes><Route element={<MainLayout />}><Route path="/" element={<Home />} /><Route path="/about-us" element={<About />} /><Route path="/contact-us" element={<Contact />} /><Route path="/favorites" element={<Favorites />} /><Route path="/used-cars" element={<Cars />} /><Route path="/used-cars/:id" element={<CarDetails />} /><Route path="*" element={<NotFound />} /></Route><Route path="/admin/login" element={<AdminLogin/>}/><Route element={<ProtectedAdminRoute/>}><Route path="/admin" element={<VehicleAdminProvider><AdminLayout/></VehicleAdminProvider>}><Route index element={<Dashboard/>}/><Route path="dashboard" element={<Dashboard/>}/><Route path="cars" element={<ManageCars/>}/><Route path="cars/add" element={<AddCar/>}/><Route path="cars/edit/:id" element={<EditCar/>}/><Route path="cars/view/:id" element={<VehicleDetails/>}/><Route path="inquiries" element={<Inquiries/>}/><Route path="settings" element={<Settings/>}/></Route></Route></Routes></BrowserRouter>
 }

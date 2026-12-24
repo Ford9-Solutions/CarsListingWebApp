@@ -9,6 +9,23 @@ export default function CarCard({ car }: { car: Vehicle }) {
   const [photo, setPhoto] = useState(car.imageUrl)
   const { favoriteIds, toggleFavorite } = useFavorites()
   const favorite = favoriteIds.includes(car.id)
+  const inquiryDetails = [
+    `Vehicle: ${car.name}`,
+    `Make / model: ${car.make} ${car.model}`,
+    `Year: ${car.year}`,
+    `Availability: ${car.availability || 'Available'}`,
+    `Vehicle price: USD ${car.priceUsd.toLocaleString()}`,
+    `Mileage: ${car.mileageKm.toLocaleString()} km`,
+    `Fuel: ${car.fuel}`,
+    car.transmission && `Transmission: ${car.transmission}`,
+    `Body type: ${car.bodyType}`,
+    car.stockId && `Stock ID: ${car.stockId}`,
+    car.modelCode && `Model code: ${car.modelCode}`,
+    car.inventoryLocation && `Inventory location: ${car.inventoryLocation}`,
+  ].filter((line): line is string => Boolean(line)).join('\n')
+  const inquiryMessage = `Hello World Motor Company, I am interested in this vehicle:\n\n${inquiryDetails}\n\nPlease send me more information.`
+  const inquirySubject = encodeURIComponent(`Vehicle inquiry: ${car.name}${car.stockId ? ` (${car.stockId})` : ''}`)
+  const inquiryBody = encodeURIComponent(inquiryMessage)
 
   return <article className="wm-listing-card">
     <div className="wm-listing-gallery">
@@ -49,10 +66,11 @@ export default function CarCard({ car }: { car: Vehicle }) {
     </div>
     <aside className="wm-listing-price">
       <span>Vehicle price</span>
-      <strong><small>{car.currency || 'USD'}</small> {car.priceUsd.toLocaleString()}</strong>
-      <div className="wm-listing-total"><small>Total price</small><b>{car.totalPrice ? `${car.currency || 'USD'} ${car.totalPrice.toLocaleString()}` : 'Ask'}</b></div>
+      <strong><small>USD</small> {car.priceUsd.toLocaleString()}</strong>
+      <div className="wm-listing-total"><small>Total price</small><b>{car.totalPrice ? `$USD ${car.totalPrice.toLocaleString()}` : 'Ask'}</b></div>
       <a className="wm-estimate-link" href={`mailto:worldmotorcom@gmail.com?subject=${encodeURIComponent(`Price estimate: ${car.name}`)}`}>Get an estimate</a>
-      <a className="wm-listing-contact" href={`mailto:worldmotorcom@gmail.com?subject=${encodeURIComponent(`Vehicle inquiry: ${car.name}`)}`}>Via Email <ArrowRight size={14}/></a>
+      <a className="wm-listing-contact" href={`mailto:worldmotorcom@gmail.com?subject=${inquirySubject}&body=${inquiryBody}`}>Via Email <ArrowRight size={14}/></a>
+      <a className="wm-listing-whatsapp" href={`https://wa.me/819060166223?text=${inquiryBody}`} target="_blank" rel="noreferrer">WhatsApp <ArrowRight size={14}/></a>
       <Link className="wm-listing-more" to={`/used-cars/${car.id}`}>More details <ArrowRight size={14}/></Link>
     </aside>
   </article>

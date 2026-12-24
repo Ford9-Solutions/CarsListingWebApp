@@ -1,10 +1,11 @@
-import { useCallback, useMemo, useState, type ReactNode } from 'react'
-import { vehicles as initialVehicles } from '../data/vehicles'
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { getVehicles } from '../services/vehicleService'
 import type { Vehicle } from '../types/vehicle'
 import { VehicleAdminContext } from './vehicleAdminStore'
 
 export function VehicleAdminProvider({ children }: { children: ReactNode }) {
-  const [vehicles, setVehicles] = useState<Vehicle[]>(() => [...initialVehicles])
+  const [vehicles, setVehicles] = useState<Vehicle[]>([])
+  useEffect(() => { let active = true; getVehicles().then((items) => { if (active) setVehicles(items) }).catch(() => { if (active) setVehicles([]) }); return () => { active = false } }, [])
   const getAllVehicles = useCallback(() => vehicles, [vehicles])
   const getVehicleById = useCallback((id: string) => vehicles.find((vehicle) => vehicle.id === id), [vehicles])
   const addVehicle = useCallback((vehicle: Vehicle) => {

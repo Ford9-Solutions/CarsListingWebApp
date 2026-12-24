@@ -1,4 +1,5 @@
 export type Vehicle = {
+  availability?: 'Available' | 'Reserved' | 'Sold'
   id: string
   name: string
   make: string

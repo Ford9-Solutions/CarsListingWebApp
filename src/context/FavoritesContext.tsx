@@ -1,16 +1,14 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { vehicles } from '../data/vehicles'
 import { FavoritesContext } from './favoritesStore'
 
 const FAVORITES_KEY = 'wm-favorite-vehicles'
-const knownVehicleIds = new Set(vehicles.map((vehicle) => vehicle.id))
 
 function parseFavoriteIds(value: string | null): string[] {
   if (!value) return []
   try {
     const parsed: unknown = JSON.parse(value)
     return Array.isArray(parsed)
-      ? [...new Set(parsed.filter((id): id is string => typeof id === 'string' && knownVehicleIds.has(id)))]
+      ? [...new Set(parsed.filter((id): id is string => typeof id === 'string'))]
       : []
   } catch {
     return []

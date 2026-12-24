@@ -1,4 +1,5 @@
 import { ArrowRight, Mail, MapPin, MessageCircle, Phone } from 'lucide-react'
+import InquiryForm from '../../../components/forms/InquiryForm'
 import './Contact.css'
 
 const companyEmail = 'worldmotorcom@gmail.com'
@@ -22,6 +23,7 @@ export default function Contact() {
         </div>
         <a className="wm-contact-whatsapp" href={`https://wa.me/${whatsappNumber}?text=${whatsappMessage}`} target="_blank" rel="noreferrer"><MessageCircle size={19}/><span><strong>Chat with us on WhatsApp</strong><small>Open a conversation with World Motor</small></span><ArrowRight size={17}/></a>
       </div>
+      <InquiryForm />
     </div></section>
 
     <section className="wm-contact-location"><div className="wm-container wm-contact-location-inner"><div><span className="wm-contact-eyebrow">FIND US IN JAPAN</span><h2>Our location</h2><p>{companyAddress}</p></div><a className="wm-contact-map-link" href={mapHref} target="_blank" rel="noreferrer"><MapPin size={18}/> Open address in Google Maps <ArrowRight size={16}/></a></div></section>

@@ -1,0 +1,70 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isAdmin() {
+      return request.auth != null
+        && request.auth.token.email is string
+        && request.auth.token.email_verified == true
+        && request.auth.token.email in [
+          'hasnainkhanhk6139@gmail.com',
+          'mrhk6139@gmail.com'
+        ];
+    }
+
+    function validVehicleInfo(info) {
+      return info is map
+        && info.keys().hasAll(['make', 'model', 'year'])
+        && info.keys().hasOnly(['make', 'model', 'year', 'stockId'])
+        && info.make is string
+        && info.make.size() > 0
+        && info.make.size() <= 100
+        && info.model is string
+        && info.model.size() > 0
+        && info.model.size() <= 120
+        && info.year is number
+        && (!('stockId' in info) || (info.stockId is string && info.stockId.size() <= 100));
+    }
+
+    function validInquiry() {
+      let data = request.resource.data;
+      return data.keys().hasAll([
+          'customerName', 'email', 'phone', 'message', 'status', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'customerName', 'email', 'phone', 'message', 'vehicleId',
+          'vehicleName', 'vehicleInfo', 'status', 'createdAt'
+        ])
+        && data.customerName is string
+        && data.customerName.size() > 0
+        && data.customerName.size() <= 120
+        && data.email is string
+        && data.email.size() <= 254
+        && data.email.matches('^[^@]+@[^@]+\\.[^@]+$')
+        && data.phone is string
+        && data.phone.size() > 0
+        && data.phone.size() <= 40
+        && data.message is string
+        && data.message.size() > 0
+        && data.message.size() <= 5000
+        && data.status == 'New'
+        && data.createdAt == request.time
+        && (!('vehicleId' in data) || (data.vehicleId is string && data.vehicleId.size() <= 200))
+        && (!('vehicleName' in data) || (data.vehicleName is string && data.vehicleName.size() <= 200))
+        && (!('vehicleInfo' in data) || validVehicleInfo(data.vehicleInfo));
+    }
+
+    match /vehicles/{vehicleId} {
+      allow read: if true;
+      allow create, update, delete: if isAdmin();
+    }
+
+    match /inquiries/{inquiryId} {
+      allow create: if validInquiry();
+      allow read, update, delete: if isAdmin();
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
