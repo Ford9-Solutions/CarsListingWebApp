@@ -19,7 +19,7 @@ import Settings from '../views/admin/Settings/Settings'
 import VehicleDetails from '../views/admin/VehicleDetails/VehicleDetails'
 import { VehicleAdminProvider } from '../context/VehicleAdminContext'
 import { auth } from '../firebase/config'
-import { isAdminUser, logout, signInWithGoogle } from '../services/firebaseAuth'
+import { isAdminUser, isAuthorizedAdminEmail, logout, signInWithGoogle } from '../services/firebaseAuth'
 
 function useFirebaseUser() {
   const [user, setUser] = useState<User | null>(null)
@@ -61,6 +61,7 @@ function AdminLogin() {
     try {
       const credential = await signInWithGoogle()
       if (isAdminUser(credential.user)) navigate('/admin/dashboard', { replace: true })
+      else if (isAuthorizedAdminEmail(credential.user.email) && !credential.user.emailVerified) setError('Email verification is required. Verify this Google account’s email, then sign out and sign in again.')
       else setError('Access denied. This Google account is not authorized to access the admin panel.')
     } catch (signInError) {
       setError(signInError instanceof Error ? signInError.message : 'Google sign-in failed. Please try again.')
@@ -70,8 +71,14 @@ function AdminLogin() {
   }
 
   if (authLoading) return <AuthLoadingScreen />
-  const accessDenied = user && !isAdminUser(user)
-  return <main className="wm-admin-login"><section className="wm-admin-login-card"><div className="wm-admin-login-brand"><img src="/world-motor-logo.png" alt=""/><span><strong>WORLD MOTOR</strong><small>ADMINISTRATION</small></span></div><h1>Admin Portal</h1><p>Sign in to manage your vehicle inventory.</p>{accessDenied && <p className="wm-admin-login-notice" role="alert">Access denied. This Google account is not authorized to access the admin panel.</p>}{!accessDenied && error && <p className="wm-admin-login-notice" role="alert">{error}</p>}<button className="wm-admin-google-button" type="button" onClick={handleGoogleSignIn} disabled={loading}><span className="wm-google-g" aria-hidden="true">G</span>{loading ? 'Signing in…' : accessDenied ? 'Try another Google account' : 'Continue with Google'}</button>{accessDenied && <button className="wm-admin-google-button" type="button" onClick={() => { void logout() }}>Sign out</button>}<small className="wm-admin-authorized">Authorized administrators only.</small></section></main>
+  const verificationRequired = Boolean(user && isAuthorizedAdminEmail(user.email) && !user.emailVerified)
+  const accessDenied = Boolean(user && !isAdminUser(user) && !verificationRequired)
+  const notice = verificationRequired
+    ? 'Email verification is required for admin access. Verify this Google account’s email, then sign out and sign in again.'
+    : accessDenied
+      ? 'Access denied. This Google account is not authorized to access the admin panel.'
+      : error
+  return <main className="wm-admin-login"><section className="wm-admin-login-card"><div className="wm-admin-login-brand"><img src="/world-motor-logo.png" alt=""/><span><strong>WORLD MOTOR</strong><small>ADMINISTRATION</small></span></div><h1>Admin Portal</h1><p>Sign in to manage your vehicle inventory.</p>{notice && <p className="wm-admin-login-notice" role="alert">{notice}</p>}<button className="wm-admin-google-button" type="button" onClick={handleGoogleSignIn} disabled={loading}><span className="wm-google-g" aria-hidden="true">G</span>{loading ? 'Signing in…' : accessDenied || verificationRequired ? 'Try another Google account' : 'Continue with Google'}</button>{(accessDenied || verificationRequired) && <button className="wm-admin-google-button" type="button" onClick={() => { void logout() }}>Sign out</button>}<small className="wm-admin-authorized">Authorized administrators only.</small></section></main>
 }
 
 export default function Router() {

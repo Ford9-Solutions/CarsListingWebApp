@@ -55,6 +55,17 @@ export function uploadVehicleImage(
       try {
         resolve({ url: await getDownloadURL(task.snapshot.ref), storagePath });
       } catch (error) {
+        try {
+          await deleteObject(task.snapshot.ref);
+        } catch (cleanupError) {
+          const cleanupCode = cleanupError instanceof Error && 'code' in cleanupError ? cleanupError.code : undefined;
+          if (cleanupCode !== 'storage/object-not-found') {
+            const uploadMessage = error instanceof Error ? error.message : 'Unable to retrieve the image download URL.';
+            const cleanupMessage = cleanupError instanceof Error ? cleanupError.message : 'Unknown cleanup error.';
+            reject(new Error(`${uploadMessage} The uploaded image could not be cleaned up: ${cleanupMessage}`));
+            return;
+          }
+        }
         reject(error);
       }
     });

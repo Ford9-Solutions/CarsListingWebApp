@@ -3,11 +3,13 @@ import type { Vehicle } from '../types/vehicle'
 
 export type VehicleAdminContextValue = {
   vehicles: Vehicle[]
+  loading: boolean
+  error: string
+  refreshVehicles: () => Promise<void>
   getAllVehicles: () => Vehicle[]
   getVehicleById: (id: string) => Vehicle | undefined
-  addVehicle: (vehicle: Vehicle) => void
-  updateVehicle: (id: string, updates: Partial<Vehicle>) => void
-  deleteVehicle: (id: string) => void
+  upsertVehicle: (vehicle: Vehicle) => void
+  removeVehicle: (id: string) => void
 }
 
 export const VehicleAdminContext = createContext<VehicleAdminContextValue | null>(null)
